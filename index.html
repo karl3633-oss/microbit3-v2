@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마이크로비트 3차시</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* VOICE: 친근하고 또렷한 수업 활동지. 학생이 혼자 보고 따라 할 수 있게.
+   IDEA: 마이크로비트 보드 + MakeCode 블록. 체크할 때마다 LED가 하나씩 켜진다.
+   PICTURE: 상단 5x5 LED 진행판, 각 미션의 블록 코드와 LED 결과 그림.
+   COLOUR/TYPE: 보드 남색 #1B1F2A, LED 빨강 #FF3B30, 금색 #E2B227, MakeCode 블록 색. Noto Sans KR.
+   LAYOUT: 상단 고정 진행바 + 단계 바로가기, 한 열로 내려가는 단계 카드. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F2EC,#11141B);--card:light-dark(#FFFFFF,#1A1E28);--ink:light-dark(#1B1F2A,#ECEAE4);
+--mute:light-dark(#5B6070,#A3A8B5);--line:light-dark(#E2DED3,#2C3140);--board:#1B1F2A;--led:#FF3B30;--off:#3A3F4D;
+--gold:#E2B227;--ok:light-dark(#0E8A5F,#3FCB8E);--soft:light-dark(#FFF6DC,#2A2616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:120px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.bar{position:sticky;top:0;z-index:10;background:var(--board);color:#F4F2EC;padding:10px max(4vw,14px)}
+.bar-in{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.ver{font-size:12px;font-weight:700;background:#E2B227;color:#1B1F2A;padding:2px 8px;border-radius:10px;vertical-align:2px;margin-left:4px;white-space:nowrap}
+.log{width:100%;max-width:560px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 16px;background:var(--card)}
+.log summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:28px}
+.log ul{margin:8px 0 4px;padding-left:20px}
+.log li{margin-bottom:4px}
+.bar h1{font-size:17px;margin:0;font-weight:700;flex:1}
+.pct{font-weight:900;font-size:17px;white-space:nowrap}
+.track{height:8px;border-radius:8px;background:#3A3F4D;max-width:880px;margin:8px auto 0;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--led));transition:width .4s}
+.nav{display:flex;gap:6px;overflow-x:auto;max-width:880px;margin:8px auto 0;padding-bottom:2px;scrollbar-width:none}
+.nav a{flex:none;color:#F4F2EC;text-decoration:none;font-size:14px;padding:6px 12px;border-radius:20px;background:#2A2F3C;white-space:nowrap}
+.nav a.done{background:var(--ok);color:#fff}
+.nav a:focus-visible,button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+main{max-width:880px;margin:0 auto;padding:20px max(4vw,14px) 80px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;background:var(--board);color:#F4F2EC;border-radius:22px;padding:clamp(22px,4vw,40px);margin-bottom:22px}
+.hero .eb{color:var(--gold);font-weight:700;margin:0 0 6px;font-size:15px}
+.hero h2{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 12px;font-weight:900}
+.hero p{margin:0;color:#C9CCD4}
+.hero .big{width:clamp(130px,24vw,200px)}
+.goals{margin:16px 0 0;padding-left:20px;color:#C9CCD4;font-size:15px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);margin-bottom:18px}
+.step.complete{border-color:var(--ok)}
+.sh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tag{font-size:14px;font-weight:700;color:var(--mute)}
+.min{font-size:13px;font-weight:700;background:var(--soft);padding:2px 10px;border-radius:12px;white-space:nowrap}
+.badge{font-size:13px;font-weight:700;color:#fff;background:var(--ok);padding:2px 10px;border-radius:12px;display:none}
+.complete .badge{display:inline}
+.chal{font-size:13px;font-weight:700;color:#fff;background:#8E44AD;padding:2px 10px;border-radius:12px}
+.step h3{font-size:clamp(24px,4vw,32px);line-height:1.15;margin:0 0 12px;text-wrap:balance}
+.step p{margin:0 0 12px}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start;margin:8px 0 16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 16px}
+.mini{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mini h4{margin:0 0 4px;font-size:18px}.mini p{margin:0;font-size:15px;color:var(--mute)}
+.pin{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#E8772E;color:#fff;font-weight:900;font-size:15px;margin-right:6px}
+.chk{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.chk label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:light-dark(#F6F4EE,#222734);cursor:pointer;min-height:48px;transition:background .2s}
+.chk input{appearance:none;flex:none;width:26px;height:26px;border-radius:7px;border:2.5px solid var(--mute);margin:0;display:grid;place-items:center;cursor:pointer;background:var(--card)}
+.chk input:checked{background:var(--ok);border-color:var(--ok)}
+.chk input:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk label:has(input:checked){background:light-dark(#E3F4EC,#16302A)}
+.chk label:has(input:checked) span{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--ok)}
+.chk small{display:block;color:var(--mute);font-size:14px;text-decoration:none}
+.tip{background:var(--soft);border-radius:12px;padding:12px 16px;font-size:15px;margin:0 0 14px}
+.tip b{display:block}
+/* MakeCode 블록 */
+.code{background:light-dark(#EEF1F6,#0F121A);border-radius:14px;padding:18px;overflow-x:auto}
+.blk{display:inline-block;color:#fff;font-weight:700;font-size:15px;border-radius:8px;padding:8px 12px;white-space:nowrap}
+.hat{display:inline-block;border-radius:10px 10px 8px 8px;padding:8px 12px 10px}
+.hat>.blk{padding:0 0 8px}
+.body{border-left:12px solid transparent;padding:0;display:grid;gap:4px;justify-items:start;margin-left:-12px;padding-left:12px}
+.v{display:inline-block;background:#fff;color:#1B1F2A;border-radius:14px;padding:1px 10px;margin:0 4px;font-weight:700}
+.input{background:#B8128E}.basic{background:#1E73BE}.logic{background:#00A4A6}.loop{background:#2E9E3F}.var{background:#D4243C}.music{background:#E0522B}
+.ifb{background:#00A4A6;border-radius:8px;padding:8px 12px;display:grid;gap:6px;color:#fff;font-weight:700;font-size:15px}
+.ifb .in{background:light-dark(#EEF1F6,#0F121A);border-radius:6px;padding:6px;display:grid;gap:4px;justify-items:start}
+.leds{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.leds figure{margin:0;text-align:center;font-size:14px;color:var(--mute)}
+.leds svg{display:block;width:120px;height:120px;margin-bottom:6px}
+.ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.ms label{display:grid;gap:6px;font-size:14px;font-weight:700;color:var(--mute)}
+.ms input,.txt{font:inherit;font-size:20px;font-weight:700;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.txt{font-size:16px;font-weight:400}
+.sug{font-size:15px;color:var(--ok);font-weight:700;min-height:1.6em}
+.btn{font:inherit;font-size:15px;font-weight:700;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+.next{margin-top:14px;display:flex;justify-content:flex-end}
+.cheer{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--board);color:#fff;padding:12px 20px;border-radius:30px;font-weight:700;transition:transform .35s;z-index:20;box-shadow:0 8px 30px #0005;white-space:nowrap}
+.cheer.show{transform:translate(-50%,0)}
+.step.locked>*:not(.lockbox){display:none}
+.step.locked.hide{display:none}
+.lockbox{display:grid;gap:12px;justify-items:center;text-align:center;padding:14px 0}
+.lockbox svg{width:64px;height:64px}
+.lockbox h3{margin:0}
+.lockbox p{margin:0;color:var(--mute)}
+.lockrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lockrow input{font:inherit;font-size:22px;font-weight:900;letter-spacing:.2em;text-align:center;width:180px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.lockrow .btn{background:var(--board);color:#fff;border-color:var(--board)}
+.lockmsg{color:var(--led)!important;font-weight:700;min-height:1.5em}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pw{display:none;margin-top:16px;background:var(--board);color:#fff;border-radius:16px;padding:18px 20px;text-align:center}
+.complete .pw{display:block;animation:pop .4s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.pw p{margin:0;color:#C9CCD4}
+.pw .code-num{font-size:clamp(34px,7vw,48px);font-weight:900;letter-spacing:.25em;color:var(--gold);margin:4px 0}
+.nav a.lk{opacity:.5}
+.who{font-size:14px;font-weight:700;color:var(--gold);white-space:nowrap}
+.swap{font:inherit;font-size:13px;color:#C9CCD4;background:none;border:1px solid #4A4F5D;border-radius:14px;padding:4px 10px;cursor:pointer;min-height:32px}
+.gate{position:fixed;inset:0;z-index:50;background:var(--board);display:grid;place-items:center;padding:16px;overflow:auto}
+.gate[hidden]{display:none}
+.gcard{background:var(--card);color:var(--ink);border-radius:22px;padding:clamp(22px,5vw,36px);width:min(420px,100%);display:grid;gap:14px}
+.gcard h2{margin:0;font-size:26px;line-height:1.2}
+.gcard p{margin:0;color:var(--mute)}
+.glogo{width:72px;height:72px}
+.gcard label{display:grid;gap:6px;font-weight:700;font-size:15px}
+.gcard input{font:inherit;font-size:20px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.gmsg{color:var(--led)!important;font-weight:700;min-height:1.4em}
+.btn.go{background:var(--board);color:#fff;border-color:var(--board);font-size:17px}
+:root[data-theme=dark] .btn.go{background:var(--gold);color:#1B1F2A;border-color:var(--gold)}
+.btn.cont{background:var(--soft);border-color:var(--gold);text-align:left}
+.chk input.auto{cursor:default}
+.chk label:has(input.auto){cursor:default}
+.sub{margin-top:16px;border:2px dashed var(--gold);border-radius:16px;padding:18px;display:grid;gap:12px}
+.sub h4{margin:0;font-size:20px}
+.sub.sent{border-style:solid;border-color:var(--ok)}
+.paste{border:2px solid var(--line);border-radius:12px;min-height:130px;display:grid;place-items:center;text-align:center;padding:14px;color:var(--mute);cursor:pointer;background:light-dark(#F6F4EE,#222734)}
+.paste:focus{outline:3px solid var(--gold)}
+.paste.has{padding:6px}
+.paste img{max-width:100%;max-height:320px;border-radius:8px;display:block}
+.paste b{color:var(--ink)}
+.pick{display:inline-block;margin-top:8px;text-decoration:underline;cursor:pointer;color:var(--ink)}
+.sub label.f{display:grid;gap:6px;font-weight:700;font-size:15px}
+.sub textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.subrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.submsg{margin:0!important;font-weight:700;font-size:15px}
+.submsg.ok{color:var(--ok)}.submsg.err{color:var(--led)}
+@media(max-width:640px){.who{display:none}}
+.foot{text-align:center;color:var(--mute);font-size:14px;display:grid;gap:10px;justify-items:center}
+@media(max-width:640px){.hero{grid-template-columns:1fr}.hero .big{width:140px;order:-1}.cols,.grid2{grid-template-columns:1fr}.ms{grid-template-columns:1fr}.bar h1{font-size:15px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in"><h1>3차시 · 센서로 반응하기 <span class="ver">v5</span></h1><span class="who" id="who"></span><button class="swap" id="swap" type="button">바꾸기</button><span class="pct" id="pct">0 / 0</span></div>
+  <div class="track"><div class="fill" id="fill"></div></div>
+  <nav class="nav" id="nav"></nav>
+</header>
+
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
+  <form class="gcard" id="gform" novalidate>
+    <svg viewBox="0 0 100 100" class="glogo" aria-hidden="true" data-led="01010,11111,11111,01110,00100"></svg>
+    <h2 id="gateT">3차시 · 센서로 반응하기</h2>
+    <p>학번과 이름을 적고 들어가요.</p>
+    <button class="btn cont" id="cont" type="button" hidden></button>
+    <label>학번 (4자리)<input id="gSid" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 1203"></label>
+    <label>이름<input id="gName" maxlength="20" autocomplete="off" placeholder="예: 홍길동"></label>
+    <p class="gmsg" id="gmsg" aria-live="polite"></p>
+    <button class="btn go" type="submit">들어가기</button>
+  </form>
+</div>
+<main>
+<section class="hero">
+  <div>
+    <p class="eb">마이크로비트 3차시 · 45분</p>
+    <h2>센서로 반응하기</h2>
+    <p>흔들면 굴러가는 주사위, 어두우면 켜지는 가로등을 만들어요. 한 단계씩 끝낼 때마다 체크하세요. 체크할 때마다 오른쪽 LED가 하나씩 켜져요!</p>
+    <ol class="goals">
+      <li>센서로 주변 상황을 감지하는 프로그램을 만들 수 있다.</li>
+      <li>조건문(만약 ~ 이면, 아니면)으로 상황에 따라 다르게 반응하게 할 수 있다.</li>
+      <li>센서, 변수, 조건문을 함께 써서 생활에 쓸 수 있는 도구를 만들 수 있다.</li>
+    </ol>
+  </div>
+  <div class="big" id="bigLed" aria-label="진행 상황 LED"></div>
+</section>
+
+<section class="step" id="ready" data-name="준비">
+  <div class="sh"><span class="tag">0. 시작 준비</span><span class="min">1분</span><span class="badge">완료</span></div>
+  <h3>MakeCode 열기</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>크롬에서 <b>makecode.microbit.org</b> 열기</span></label></li>
+    <li><label><input type="checkbox"><span><b>새 프로젝트</b> 만들기<small>이름 예: 3차시 센서</small></span></label></li>
+    <li><label><input type="checkbox"><span>마이크로비트를 USB로 연결하기<small>보드가 없으면 시뮬레이터로 해도 돼요</small></span></label></li>
+  </ul>
+</section>
+
+<section class="step" id="intro" data-name="도입">
+  <div class="sh"><span class="tag">1. 도입</span><span class="min">4분</span><span class="badge">완료</span></div>
+  <h3>버튼과 센서, 무엇이 다를까?</h3>
+  <div class="grid2">
+    <div class="mini"><h4>지난 시간 · 버튼</h4><p>사람이 눌러야 입력돼요. A, B, A+B 버튼으로 가위바위보, 카운터를 만들었어요.</p></div>
+    <div class="mini"><h4>오늘 · 센서</h4><p>마이크로비트가 스스로 감지해요. 흔들림, 빛, 온도를 알아서 느끼고 반응해요.</p></div>
+  </div>
+  <p>자동문, 가로등, 에어컨처럼 <b>스스로 반응하는 작품</b>을 만들어 봐요.</p>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>지난 시간 카운터에서 횟수를 담아 둔 상자의 이름을 떠올렸어요<small>힌트: ㅂㅅ</small></span></label></li>
+    <li><label><input type="checkbox"><span>버튼과 센서의 차이를 말할 수 있어요</span></label></li>
+  </ul>
+</section>
+
+<section class="step" id="sensor" data-name="센서">
+  <div class="sh"><span class="tag">2. 센서 소개</span><span class="min">3분</span><span class="badge">완료</span></div>
+  <h3>마이크로비트 속 센서 4가지</h3>
+  <div class="grid2">
+    <div class="mini"><h4><span class="pin">1</span>터치 로고</h4><p>앞면 맨 위 금색 로고. 손가락으로 만지면 감지해요. (V2)<br>블록: <b>로고 누를 때</b></p></div>
+    <div class="mini"><h4><span class="pin">2</span>빛 센서</h4><p>앞면 5×5 LED가 빛을 받아 밝기를 0~255로 재요.<br>블록: <b>빛 밝기</b></p></div>
+    <div class="mini"><h4><span class="pin">3</span>가속도 센서</h4><p>뒷면 왼쪽 아래 작은 칩. 흔들기, 기울기, 떨어짐을 감지해요.<br>블록: <b>흔들림 감지하면 실행</b></p></div>
+    <div class="mini"><h4><span class="pin">4</span>온도 센서</h4><p>뒷면 프로세서 칩 안에 있어요. 따로 보이는 부품은 없어요.<br>블록: <b>온도 (°C)</b></p></div>
+  </div>
+  <div class="tip"><b>센서 블록은 모두 [입력] 메뉴에 있어요.</b></div>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>실물 마이크로비트를 앞뒤로 뒤집어 센서 위치를 찾아봤어요</span></label></li>
+    <li><label><input type="checkbox"><span>[입력] 메뉴를 열어 센서 블록을 찾아봤어요</span></label></li>
+  </ul>
+</section>
+
+<section class="step" id="m1" data-name="미션 1">
+  <div class="sh"><span class="tag">3. 미션 1 · 주사위</span><span class="min">7분</span><span class="badge">완료</span></div>
+  <h3>흔들면 굴러가는 주사위</h3>
+  <div class="cols">
+    <div class="code">
+      <div class="hat input"><div class="blk input">흔들림 ▼ 감지하면 실행</div>
+        <div class="body"><div class="blk basic">수 출력 <span class="v">1</span>부터<span class="v">6</span>까지의 정수 랜덤값</div></div>
+      </div>
+    </div>
+    <div class="leds"><figure><svg data-led="00110,01010,11111,00010,00010" aria-label="LED에 숫자 4"></svg>흔들 때마다 1~6 중 하나</figure></div>
+  </div>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>[입력] → <b>흔들림 감지하면 실행</b> 꺼내기</span></label></li>
+    <li><label><input type="checkbox"><span>[기본] → <b>수 출력</b> 블록을 안에 넣기</span></label></li>
+    <li><label><input type="checkbox"><span>[계산] → <b>정수 랜덤값</b>을 넣고 숫자를 <b>1, 6</b>으로 바꾸기<small>처음엔 0부터 10이라 꼭 바꿔야 해요!</small></span></label></li>
+    <li><label><input type="checkbox"><span>시뮬레이터의 <b>SHAKE</b> 버튼으로 테스트했어요</span></label></li>
+    <li><label><input type="checkbox"><span>(보드가 있으면) 다운로드해서 진짜로 흔들어 봤어요</span></label></li>
+    <li><label><input type="checkbox"><span>짝과 주사위 굴리기 대결!</span></label></li>
+    <li><label><input type="checkbox" class="auto" disabled><span>캡처와 설명을 <b>제출했어요</b><small>아래에서 제출하면 자동으로 체크돼요</small></span></label></li>
+  </ul>
+  <div class="sub" data-m="m1" data-title="미션 1 주사위"></div>
+  <div class="pw"><p>미션 1 성공! 미션 2 비밀번호</p><p class="code-num">4625</p><p>아래 잠긴 칸에 입력하세요</p></div>
+</section>
+
+<section class="step" id="cond" data-name="조건문" data-lock="A">
+  <div class="sh"><span class="tag">4. 조건문</span><span class="min">3분</span><span class="badge">완료</span></div>
+  <h3>만약 ~ 이면, 아니면</h3>
+  <div class="grid2">
+    <div class="mini"><h4>만약 어두우면? → 예 (참)</h4><p>가로등을 켠다. 조건이 맞으면 <b>'이면'</b> 안의 블록을 실행해요.</p></div>
+    <div class="mini"><h4>아니요 (거짓)</h4><p>가로등을 끈다. 조건이 틀리면 <b>'아니면'</b> 안의 블록을 실행해요.</p></div>
+  </div>
+  <p>생활 속 조건문: 만약 비가 오면 우산을 챙기고, 아니면 그냥 간다.</p>
+  <p><b>나만의 생활 속 조건문을 써 보세요</b></p>
+  <input class="txt" id="myIf" placeholder="만약 ______ 이면 ______, 아니면 ______" aria-label="나만의 생활 속 조건문">
+  <ul class="chk" style="margin-top:12px">
+    <li><label><input type="checkbox"><span>생활 속 조건문을 하나 만들었어요</span></label></li>
+    <li><label><input type="checkbox"><span>[논리] 메뉴에서 <b>만약 ~ 이면 실행 아니면</b> 블록을 찾았어요</span></label></li>
+  </ul>
+</section>
+
+<section class="step" id="measure" data-name="빛 재기" data-lock="A">
+  <div class="sh"><span class="tag">5. 미션 2 준비</span><span class="min">3분</span><span class="badge">완료</span></div>
+  <h3>먼저 빛 밝기를 재 보자</h3>
+  <div class="cols">
+    <div class="code">
+      <div class="hat loop"><div class="blk loop">무한반복 실행</div>
+        <div class="body"><div class="blk basic">수 출력 <span class="v">빛 밝기</span></div></div>
+      </div>
+    </div>
+    <div class="tip"><b>빛 밝기는 0(어두움) ~ 255(밝음)</b>시뮬레이터에서는 왼쪽 위 노란 원을 위아래로 끌어서 밝기를 바꿀 수 있어요.</div>
+  </div>
+  <div class="ms">
+    <label>평소 교실<input type="number" min="0" max="255" inputmode="numeric" id="vBright"></label>
+    <label>손으로 가렸을 때<input type="number" min="0" max="255" inputmode="numeric" id="vDark"></label>
+    <label>나의 기준값<input type="number" min="0" max="255" inputmode="numeric" id="vTh"></label>
+  </div>
+  <p class="sug" id="sug"></p>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>위 코드를 만들어 빛 밝기가 숫자로 나오게 했어요</span></label></li>
+    <li><label><input type="checkbox"><span>평소 밝기와 가렸을 때 밝기를 재서 적었어요</span></label></li>
+    <li><label><input type="checkbox"><span>기준값을 두 값의 <b>사이</b>로 정했어요<small>포트폴리오에도 적어요!</small></span></label></li>
+  </ul>
+</section>
+
+<section class="step" id="m2" data-name="미션 2" data-lock="A">
+  <div class="sh"><span class="tag">6. 미션 2 · 가로등</span><span class="min">8분</span><span class="badge">완료</span></div>
+  <h3>어두우면 켜지는 가로등</h3>
+  <div class="cols">
+    <div class="code">
+      <div class="hat loop"><div class="blk loop">무한반복 실행</div>
+        <div class="body">
+          <div class="ifb">
+            <div>만약 <span class="v">빛 밝기 &lt; <span class="thv">50</span></span> 이면 실행</div>
+            <div class="in"><div class="blk basic">LED 출력 <span class="v">25칸 모두 켜기</span></div></div>
+            <div>아니면</div>
+            <div class="in"><div class="blk basic">LED 스크린 지우기</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="leds">
+      <figure><svg data-led="11111,11111,11111,11111,11111" aria-label="LED 모두 켜짐"></svg>어두울 때</figure>
+      <figure><svg data-led="00000,00000,00000,00000,00000" aria-label="LED 모두 꺼짐"></svg>밝을 때</figure>
+    </div>
+  </div>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>[논리] → <b>만약 ~ 이면 실행 아니면</b>을 무한반복 안에 넣기</span></label></li>
+    <li><label><input type="checkbox"><span>[논리] → 비교 블록 <b>&lt;</b> 넣고, 왼쪽에 [입력] <b>빛 밝기</b> 넣기</span></label></li>
+    <li><label><input type="checkbox"><span>50 자리에 <b>나의 기준값</b> 넣기 (<span class="thv">50</span>)</span></label></li>
+    <li><label><input type="checkbox"><span>'이면' 안에 [기본] <b>LED 출력</b>, 25칸 모두 눌러 켜기</span></label></li>
+    <li><label><input type="checkbox"><span>'아니면' 안에 [기본] <b>LED 스크린 지우기</b> 넣기</span></label></li>
+    <li><label><input type="checkbox"><span>손으로 앞면을 가려서 불이 켜지는지 확인했어요<small>깜빡거리면 기준값을 조금 낮춰 보세요</small></span></label></li>
+    <li><label><input type="checkbox" class="auto" disabled><span>캡처와 설명을 <b>제출했어요</b><small>아래에서 제출하면 자동으로 체크돼요</small></span></label></li>
+  </ul>
+  <div class="sub" data-m="m2" data-title="미션 2 가로등"></div>
+  <div class="pw"><p>미션 2 성공! 미션 3 비밀번호</p><p class="code-num">7310</p><p>아래 잠긴 칸에 입력하세요</p></div>
+</section>
+
+<section class="step" id="m3" data-name="미션 3" data-lock="B">
+  <div class="sh"><span class="tag">7. 미션 3 · 만보기</span><span class="chal">도전</span><span class="min">8분</span><span class="badge">완료</span></div>
+  <h3>걸음 수를 세는 만보기</h3>
+  <p>한 걸음 = 한 번 흔들림(가속도 센서). 미션 2까지 끝낸 사람이 도전해요.</p>
+  <div class="cols">
+    <div class="code" style="display:grid;gap:12px;justify-items:start">
+      <div class="hat input"><div class="blk input">흔들림 ▼ 감지하면 실행</div>
+        <div class="body">
+          <div class="blk var">걸음 수 ▼ 값 <span class="v">1</span> 증가</div>
+          <div class="ifb">
+            <div>만약 <span class="v">걸음 수 ≥ 10</span> 이면 실행</div>
+            <div class="in"><div class="blk basic">아이콘 출력 <span class="v">하트</span></div><div class="blk music">멜로디 재생 <span class="v">아무거나</span></div></div>
+            <div>아니면</div>
+            <div class="in"><div class="blk basic">수 출력 <span class="v">걸음 수</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="hat input"><div class="blk input">A ▼ 버튼 누를 때</div>
+        <div class="body"><div class="blk var">걸음 수 ▼ 에 <span class="v">0</span> 저장</div><div class="blk basic">수 출력 <span class="v">걸음 수</span></div></div>
+      </div>
+    </div>
+    <div class="leds">
+      <figure><svg data-led="11111,10000,11110,00001,11110" aria-label="걸음 수 5"></svg>걷는 중</figure>
+      <figure><svg data-led="01010,11111,11111,01110,00100" aria-label="하트"></svg>10걸음 달성!</figure>
+    </div>
+  </div>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>[변수] → <b>변수 만들기</b>로 <b>걸음 수</b> 만들기<small>시작하면 블록에 '0 저장'이 자동으로 들어가요. 그대로 두세요.</small></span></label></li>
+    <li><label><input type="checkbox"><span>흔들림 감지 블록 안에 <b>걸음 수 값 1 증가</b> 넣기</span></label></li>
+    <li><label><input type="checkbox"><span>조건문으로 <b>걸음 수 ≥ 10</b>이면 하트와 멜로디, 아니면 걸음 수 출력</span></label></li>
+    <li><label><input type="checkbox"><span>A 버튼을 누르면 걸음 수가 0이 되게 만들기</span></label></li>
+    <li><label><input type="checkbox"><span>SHAKE 버튼(또는 보드를 들고 걷기)으로 테스트했어요</span></label></li>
+    <li><label><input type="checkbox"><span>더 도전: 목표 걸음 수 바꾸기, B 버튼으로 지금 걸음 수 다시 보기</span></label></li>
+    <li><label><input type="checkbox" class="auto" disabled><span>캡처와 설명을 <b>제출했어요</b><small>아래에서 제출하면 자동으로 체크돼요</small></span></label></li>
+  </ul>
+  <div class="sub" data-m="m3" data-title="미션 3 만보기"></div>
+</section>
+
+<section class="step" id="record" data-name="기록">
+  <div class="sh"><span class="tag">8. 포트폴리오 기록</span><span class="min">7분</span><span class="badge">완료</span></div>
+  <h3>포트폴리오에 기록하기</h3>
+  <p>주사위, 가로등, 만보기 중 <b>하나</b>를 골라 4칸을 채워요.</p>
+  <div class="tip"><b>캡처 단축키</b>윈도우 Win+Shift+S · 크롬북 Ctrl+Shift+창 보기 → 붙여넣기 Ctrl+V</div>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span><b>1. 코드 캡처</b> 붙여넣기</span></label></li>
+    <li><label><input type="checkbox"><span><b>2. 실행 결과</b>: 시뮬레이터 캡처 또는 마이크로비트 사진</span></label></li>
+    <li><label><input type="checkbox"><span><b>3. 어떻게 동작하나요?</b> 입력 → 처리 → 출력을 한두 문장으로<small>가로등이면 측정한 빛 밝기와 내 기준값도 적어요</small></span></label></li>
+    <li><label><input type="checkbox"><span><b>4. 배운 점, 어려웠던 점</b> 한두 문장으로</span></label></li>
+  </ul>
+</section>
+
+<section class="step" id="wrap" data-name="정리">
+  <div class="sh"><span class="tag">9. 정리</span><span class="min">3분</span><span class="badge">완료</span></div>
+  <h3>오늘 배운 것</h3>
+  <ol>
+    <li>센서는 마이크로비트가 스스로 감지하는 입력 장치다.</li>
+    <li>조건문: 만약 조건이 맞으면 '이면', 아니면 '아니면' 안의 블록을 실행한다.</li>
+    <li>센서, 변수, 조건문을 함께 써서 만보기를 만들었다.</li>
+  </ol>
+  <div class="tip"><b>다음 시간</b>온도 센서로 감정 온도계를 만들고 포트폴리오를 제출해요.</div>
+  <ul class="chk">
+    <li><label><input type="checkbox"><span>탭 닫기</span></label></li>
+    <li><label><input type="checkbox"><span>USB 케이블 분리하기</span></label></li>
+    <li><label><input type="checkbox"><span>마이크로비트 반납하기</span></label></li>
+  </ul>
+</section>
+
+<div class="foot">
+  <details class="log"><summary>버전 v5 · 바뀐 내용 보기</summary>
+    <ul>
+      <li><b>v5</b> (12/1) 학번·이름 입력 화면 추가, 미션마다 캡처와 설명을 사이트에서 바로 제출(구글 시트로 전송)</li>
+      <li><b>v4</b> (12/1) 버전 표시와 바뀐 내용 목록 추가</li>
+      <li><b>v3</b> (12/1) 미션 1, 2, 3에 "클래스룸 활동지에 올려놨어요" 항목과 올리는 방법 추가</li>
+      <li><b>v2</b> (12/1) 미션 2, 3 비밀번호 잠금 추가</li>
+      <li><b>v1</b> (12/1) 첫 버전</li>
+    </ul>
+  </details>
+  <p>체크한 내용은 이 컴퓨터에 학번별로 저장돼요. 제출한 캡처와 설명은 선생님께 전송돼요.</p>
+  <button class="btn" id="reset" type="button">처음부터 다시 하기</button>
+</div>
+</main>
+<div class="cheer" id="cheer" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* ▼▼ 선생님: Apps Script 웹 앱 주소(…/exec)를 아래 따옴표 안에 붙여넣으세요 ▼▼ */
+const SUBMIT_URL = '';
+/* ▲▲ ------------------------------------------------------------------ ▲▲ */
+
+const KEY='mb3-sensor-v1';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let me=null, st={};
+const save=()=>{if(me)ls.set(KEY+':'+me.sid,JSON.stringify(st))};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ledSvg=(rows,on)=>{const g=rows.split(',');let r='<rect width="100" height="100" rx="12" fill="#1B1F2A"/>';
+  g.forEach((row,y)=>[...row].forEach((c,x)=>{r+=`<rect x="${7+x*18}" y="${5+y*19}" width="8" height="13" rx="3" fill="${c==='1'?(on||'#FF3B30'):'#3A3F4D'}"/>`}));return r};
+document.querySelectorAll('svg[data-led]').forEach(s=>{s.setAttribute('viewBox','0 0 100 100');if(!s.getAttribute('aria-hidden'))s.setAttribute('role','img');s.innerHTML=ledSvg(s.dataset.led)});
+
+const steps=[...document.querySelectorAll('.step')];
+const boxes=[...document.querySelectorAll('.chk input')];
+boxes.forEach((b,i)=>b.id='c'+i);
+const nav=document.getElementById('nav');
+nav.innerHTML=steps.map(s=>`<a href="#${s.id}" data-for="${s.id}">${s.dataset.name}</a>`).join('');
+const big=document.getElementById('bigLed');
+const cheer=document.getElementById('cheer');
+let ct;
+const toast=t=>{cheer.textContent=t;cheer.classList.add('show');clearTimeout(ct);ct=setTimeout(()=>cheer.classList.remove('show'),2400)};
+
+const render=()=>{
+  const n=boxes.filter(b=>b.checked).length,T=boxes.length;
+  document.getElementById('pct').textContent=`${n} / ${T}`;
+  document.getElementById('fill').style.width=(n/T*100)+'%';
+  const lit=Math.round(n/T*25);let rows=[];
+  for(let y=0;y<5;y++){let r='';for(let x=0;x<5;x++)r+=(y*5+x<lit)?'1':'0';rows.push(r)}
+  big.innerHTML=`<svg viewBox="0 0 100 100" role="img" aria-label="진행 ${n}/${T}">${ledSvg(rows.join(','))}</svg>`;
+  steps.forEach(s=>{const bs=[...s.querySelectorAll('.chk input')];const done=bs.length&&bs.every(b=>b.checked);
+    s.classList.toggle('complete',done);nav.querySelector(`[data-for="${s.id}"]`).classList.toggle('done',done)});
+};
+const afterCheck=b=>{
+  st[b.id]=b.checked;save();render();
+  const s=b.closest('.step');const bs=[...s.querySelectorAll('.chk input')];
+  if(b.checked&&bs.every(x=>x.checked)){
+    toast(`${s.dataset.name} 완료! 잘했어요`);
+    const nx=steps[steps.indexOf(s)+1];const pw=s.querySelector('.pw');
+    if(pw)setTimeout(()=>pw.scrollIntoView({block:'center'}),300);
+    else if(nx&&![...nx.querySelectorAll('.chk input')].every(x=>x.checked))setTimeout(()=>nx.scrollIntoView({block:'start'}),700);
+  }
+};
+document.addEventListener('change',e=>{if(e.target.matches('.chk input'))afterCheck(e.target)});
+
+/* 측정값, 조건문 */
+const fields=['myIf','vBright','vDark','vTh'];
+fields.forEach(id=>document.getElementById(id).addEventListener('input',e=>{st[id]=e.target.value;save();upd()}));
+const upd=()=>{
+  const a=parseFloat(st.vBright),d=parseFloat(st.vDark),t=parseFloat(st.vTh);
+  document.getElementById('sug').textContent=(!isNaN(a)&&!isNaN(d))?`추천 기준값: 두 값의 가운데쯤인 ${Math.round((a+d)/2)}`:'';
+  document.querySelectorAll('.thv').forEach(x=>x.textContent=!isNaN(t)?String(Math.round(t)):'50');
+};
+
+/* 잠금 */
+const LOCKS={A:{pw:'4625',name:'미션 2',from:'미션 1'},B:{pw:'7310',name:'미션 3',from:'미션 2'}};
+const lockIcon='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="28" width="44" height="30" rx="7" fill="#1B1F2A"/><path d="M20 28v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#1B1F2A" stroke-width="6"/><circle cx="32" cy="41" r="5" fill="#E2B227"/><rect x="30" y="43" width="4" height="8" rx="2" fill="#E2B227"/></svg>';
+const applyLocks=()=>{
+  Object.keys(LOCKS).forEach(k=>{
+    const open=!!st['unlock'+k];
+    steps.filter(s=>s.dataset.lock===k).forEach((s,i)=>{
+      s.classList.toggle('locked',!open);s.classList.toggle('hide',!open&&i>0);
+      nav.querySelector(`[data-for="${s.id}"]`).classList.toggle('lk',!open);
+      let lb=s.querySelector('.lockbox');
+      if(!open&&i===0&&!lb){
+        const L=LOCKS[k];lb=document.createElement('div');lb.className='lockbox';
+        lb.innerHTML=`${lockIcon}<h3>${L.name} 잠김</h3><p>${L.from}을 모두 체크하면 비밀번호가 나와요.</p>
+          <form class="lockrow"><input inputmode="numeric" maxlength="4" autocomplete="off" aria-label="${L.name} 비밀번호" placeholder="····"><button class="btn" type="submit">열기</button></form><p class="lockmsg" aria-live="polite"></p>`;
+        lb.querySelector('form').addEventListener('submit',e=>{
+          e.preventDefault();const inp=lb.querySelector('input');const msg=lb.querySelector('.lockmsg');
+          if(inp.value.trim()===L.pw){st['unlock'+k]=true;save();applyLocks();toast(`${L.name} 열림! 시작해 볼까요`);s.scrollIntoView({block:'start'})}
+          else{msg.textContent='비밀번호가 달라요. 다시 확인해 보세요.';inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');inp.select()}
+        });
+        s.prepend(lb);
+      }
+      if(open&&lb)lb.remove();
+    });
+  });
+};
+
+/* 제출 */
+const subs=[...document.querySelectorAll('.sub')];
+let curSub=subs[0];
+subs.forEach(sb=>{
+  sb.innerHTML=`<h4>${esc(sb.dataset.title)} 제출하기</h4>
+  <div class="paste" tabindex="0" role="button" aria-label="캡처 붙여넣기 칸"><div class="ph"><b>① 캡처하기</b><br>윈도우 Win + Shift + S · 크롬북 Ctrl + Shift + 창 보기<br><b>② 여기를 누르고 Ctrl + V</b><br><label class="pick">또는 사진 파일 고르기<input type="file" accept="image/*" hidden></label></div><img alt="붙여넣은 코드 캡처" hidden></div>
+  <label class="f">어떻게 동작하나요? (입력 → 처리 → 출력)<textarea rows="3" data-k="how"></textarea></label>
+  <label class="f">배운 점, 어려웠던 점<textarea rows="2" data-k="learn"></textarea></label>
+  <div class="subrow"><button class="btn go" type="button">제출하기</button><p class="submsg" aria-live="polite"></p></div>`;
+  const m=sb.dataset.m, pz=sb.querySelector('.paste');
+  sb.addEventListener('focusin',()=>curSub=sb);sb.addEventListener('pointerdown',()=>curSub=sb);
+  pz.addEventListener('click',e=>{if(!e.target.closest('.pick'))pz.focus()});
+  sb.querySelector('input[type=file]').addEventListener('change',e=>{const f=e.target.files[0];if(f)takeImage(sb,f);e.target.value=''});
+  sb.querySelectorAll('textarea').forEach(t=>t.addEventListener('input',()=>{st[`${m}_${t.dataset.k}`]=t.value;save()}));
+  sb.querySelector('.go').addEventListener('click',()=>send(sb));
+});
+document.addEventListener('paste',e=>{
+  const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));
+  if(!it||!curSub)return;
+  if(e.target.closest&&e.target.closest('textarea,input'))return;
+  e.preventDefault();takeImage(curSub,it.getAsFile());
+});
+const showImg=sb=>{
+  const src=st[sb.dataset.m+'_img'],img=sb.querySelector('.paste img'),ph=sb.querySelector('.ph');
+  img.hidden=!src;ph.hidden=!!src;sb.querySelector('.paste').classList.toggle('has',!!src);if(src)img.src=src;
+};
+const takeImage=async(sb,file)=>{
+  const msg=sb.querySelector('.submsg');msg.className='submsg';msg.textContent='사진 준비 중…';
+  try{
+    const bmp=await createImageBitmap(file);
+    const sc=Math.min(1,1600/bmp.width);const c=document.createElement('canvas');
+    c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+    st[sb.dataset.m+'_img']=c.toDataURL('image/jpeg',0.8);
+    if(!ls.set(KEY+':'+me.sid,JSON.stringify(st))){} /* 용량 초과여도 화면에는 보여 줌 */
+    showImg(sb);msg.textContent='캡처가 들어갔어요. 설명을 쓰고 제출하세요.';
+  }catch(err){msg.className='submsg err';msg.textContent='사진을 읽지 못했어요. 다시 캡처해 보세요.'}
+};
+const send=async sb=>{
+  const m=sb.dataset.m,msg=sb.querySelector('.submsg'),btn=sb.querySelector('.go');
+  const how=(st[m+'_how']||'').trim(),learn=(st[m+'_learn']||'').trim(),img=st[m+'_img'];
+  msg.className='submsg err';
+  if(!img){msg.textContent='먼저 코드 캡처를 붙여넣어 주세요.';return}
+  if(how.length<5){msg.textContent='"어떻게 동작하나요?"를 조금 더 써 주세요.';return}
+  if(!SUBMIT_URL){msg.textContent='제출 주소가 아직 설정되지 않았어요. 선생님께 알려 주세요.';return}
+  btn.disabled=true;msg.className='submsg';msg.textContent='보내는 중…';
+  try{
+    const res=await fetch(SUBMIT_URL,{method:'POST',body:JSON.stringify({sid:me.sid,name:me.name,mission:sb.dataset.title,image:img,how,learn})});
+    const out=await res.json();
+    if(!out.ok)throw new Error(out.error||'fail');
+    st[m+'_sent']=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    const auto=sb.closest('.step').querySelector('input.auto');auto.checked=true;
+    afterCheck(auto);showSent(sb);
+  }catch(err){msg.className='submsg err';msg.textContent='제출이 안 됐어요. 인터넷을 확인하고 다시 눌러 보세요.'}
+  btn.disabled=false;
+};
+const showSent=sb=>{
+  const t=st[sb.dataset.m+'_sent'],msg=sb.querySelector('.submsg');
+  sb.classList.toggle('sent',!!t);
+  msg.className=t?'submsg ok':'submsg';msg.textContent=t?`${t}에 제출 완료! 고쳐서 다시 내도 돼요.`:'';
+  sb.querySelector('.go').textContent=t?'다시 제출하기':'제출하기';
+};
+
+/* 학생 전환 */
+const hydrate=()=>{
+  st={};try{st=JSON.parse(ls.get(KEY+':'+me.sid)||'{}')}catch(e){st={}}
+  boxes.forEach(b=>b.checked=!!st[b.id]);
+  fields.forEach(id=>document.getElementById(id).value=st[id]??'');
+  subs.forEach(sb=>{sb.querySelectorAll('textarea').forEach(t=>t.value=st[`${sb.dataset.m}_${t.dataset.k}`]||'');showImg(sb);showSent(sb)});
+  document.getElementById('who').textContent=`${me.sid} ${me.name}`;
+  upd();applyLocks();render();
+};
+const gate=document.getElementById('gate'),gSid=document.getElementById('gSid'),gName=document.getElementById('gName'),gmsg=document.getElementById('gmsg'),cont=document.getElementById('cont');
+const openGate=()=>{
+  let last=null;try{last=JSON.parse(ls.get(KEY+':last')||'null')}catch(e){}
+  cont.hidden=!last;if(last){cont.textContent=`${last.sid} ${last.name}(으)로 이어하기`;cont.onclick=()=>enter(last)}
+  gSid.value='';gName.value='';gmsg.textContent='';gate.hidden=false;setTimeout(()=>gSid.focus(),50);
+};
+const enter=u=>{me=u;ls.set(KEY+':last',JSON.stringify(u));gate.hidden=true;hydrate();window.scrollTo({top:0})};
+gSid.addEventListener('input',()=>gSid.value=gSid.value.replace(/\D/g,'').slice(0,4));
+document.getElementById('gform').addEventListener('submit',e=>{
+  e.preventDefault();const sid=gSid.value.trim(),name=gName.value.trim().replace(/\s+/g,' ');
+  if(!/^\d{4}$/.test(sid)){gmsg.textContent='학번은 숫자 4자리로 적어 주세요.';gSid.focus();return}
+  if(name.length<2){gmsg.textContent='이름을 적어 주세요.';gName.focus();return}
+  enter({sid,name});toast(`${name}, 반가워요!`);
+});
+document.getElementById('swap').addEventListener('click',openGate);
+
+const rb=document.getElementById('reset');let armed=false,rt;
+rb.addEventListener('click',()=>{
+  if(!armed){armed=true;rb.textContent='정말 지울까요? 한 번 더 누르세요';rt=setTimeout(()=>{armed=false;rb.textContent='처음부터 다시 하기'},3000);return}
+  clearTimeout(rt);armed=false;rb.textContent='처음부터 다시 하기';
+  st={};save();hydrate();window.scrollTo({top:0});toast('처음부터 다시 시작해요');
+});
+
+openGate();
+}
+</script>
+</body>
+</html>
