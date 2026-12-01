@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>제출 모아보기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* 선생님용 제출 모아보기. 학생 사이트(index.html)와 같은 색과 글꼴. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F2EC,#11141B);--card:light-dark(#FFFFFF,#1A1E28);--ink:light-dark(#1B1F2A,#ECEAE4);
+--mute:light-dark(#5B6070,#A3A8B5);--line:light-dark(#E2DED3,#2C3140);--board:#1B1F2A;--led:#FF3B30;
+--gold:#E2B227;--ok:light-dark(#0E8A5F,#3FCB8E);--soft:light-dark(#FFF6DC,#2A2616);--chip:light-dark(#F6F4EE,#222734)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:10;background:var(--board);color:#F4F2EC;padding:10px max(4vw,14px)}
+.bar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar h1{font-size:17px;margin:0;font-weight:700;flex:1;white-space:nowrap}
+.upd{font-size:13px;color:#C9CCD4}
+.btn{border:0;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;background:var(--gold);color:#1B1F2A;min-height:40px}
+.btn.ghost{background:#2A2F3C;color:#F4F2EC}
+.btn:disabled{opacity:.6;cursor:default}
+main{max-width:1180px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.stat b{display:block;font-size:28px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--mute)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:9px;padding:6px 12px;cursor:pointer;font-weight:500;font-size:15px;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--board);color:#F4F2EC;font-weight:700}
+.tools select,.tools input[type=search]{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-height:42px}
+.tools input[type=search]{flex:1;min-width:140px}
+.tog{display:flex;align-items:center;gap:6px;font-size:15px;cursor:pointer;white-space:nowrap}
+.tog input{width:18px;height:18px;accent-color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.shot{aspect-ratio:16/10;background:light-dark(#EEF1F6,#0F121A);display:grid;place-items:center;cursor:zoom-in;border:0;padding:0;width:100%;color:var(--mute);font-size:14px}
+.shot img{width:100%;height:100%;object-fit:contain;display:block}
+.shot[disabled]{cursor:default}
+.cb{padding:12px 16px 14px;display:grid;gap:8px}
+.who{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.who strong{font-size:18px}
+.who .sid{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:700}
+.mtag{font-size:13px;font-weight:700;padding:1px 9px;border-radius:10px;color:#fff;background:#1E73BE}
+.mtag.m2{background:#2E9E3F}.mtag.m3{background:#8E44AD}
+.time{font-size:13px;color:var(--mute);margin-left:auto}
+.cb h4{margin:0;font-size:13px;color:var(--mute);font-weight:700}
+.cb p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.cb a{color:inherit}
+.old{font-size:12px;font-weight:700;color:var(--mute);background:var(--chip);border-radius:8px;padding:1px 7px}
+.tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:13px;color:var(--mute);background:var(--chip)}
+td.c{text-align:center}
+.yes{display:inline-block;background:var(--ok);color:#fff;font-weight:700;border-radius:8px;padding:1px 9px;font-size:14px;cursor:pointer;border:0}
+.no{color:var(--mute)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:30}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;width:min(400px,100%);display:grid;gap:12px}
+.gcard h2{margin:0;font-size:24px}
+.gcard p{margin:0;color:var(--mute);font-size:15px}
+.gcard input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:17px}
+.err{color:var(--led);font-weight:700;font-size:15px;min-height:1.6em}
+.zoom{position:fixed;inset:0;background:rgba(10,12,18,.88);display:grid;place-items:center;padding:16px;z-index:40;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
+[hidden]{display:none!important}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.upd{display:none}}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <form class="gcard" id="gform">
+    <h2>제출 모아보기</h2>
+    <p>Apps Script 스크립트 속성에 넣은 선생님 비밀번호를 적어 주세요.</p>
+    <input id="pw" type="password" autocomplete="current-password" aria-label="선생님 비밀번호" placeholder="비밀번호">
+    <button class="btn" type="submit" id="gbtn">열기</button>
+    <p class="err" id="gerr" aria-live="polite"></p>
+  </form>
+</div>
+
+<header class="bar">
+  <div class="bar-in">
+    <h1>3차시 · 제출 모아보기</h1>
+    <span class="upd" id="upd"></span>
+    <label class="tog" style="color:#C9CCD4"><input type="checkbox" id="auto"> 30초마다 새로고침</label>
+    <button class="btn" id="reload" type="button">새로고침</button>
+    <button class="btn ghost" id="out" type="button">잠그기</button>
+  </div>
+</header>
+
+<main>
+  <section class="stats" id="stats" aria-label="제출 수"></section>
+  <div class="tools">
+    <div class="seg" id="mseg" role="group" aria-label="미션"></div>
+    <div class="seg" id="vseg" role="group" aria-label="보기">
+      <button type="button" data-v="card" aria-pressed="true">카드</button>
+      <button type="button" data-v="table" aria-pressed="false">현황표</button>
+    </div>
+    <select id="cls" aria-label="반"></select>
+    <input type="search" id="q" placeholder="이름·학번·내용 찾기" aria-label="찾기">
+    <label class="tog"><input type="checkbox" id="latest" checked> 마지막 제출만</label>
+  </div>
+  <section id="view" aria-live="polite"></section>
+</main>
+<div class="zoom" id="zoom" hidden><img alt="코드 캡처 크게 보기"></div>
+
+<script>
+{
+const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyIVJWxbTYD87c8N6Umv98hczmdT1c--ZHUonI52KQB58VAwVVtv-0CjZzjP2tCPiVB/exec';
+const MISSIONS=[['m1','미션 1 주사위','미션 1'],['m2','미션 2 가로등','미션 2'],['m3','미션 3 만보기','미션 3']];
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+let key=ss.get('mb3-tkey')||'',rows=[],mission='all',view='card',timer=null;
+const imgCache=new Map();
+
+const api=async params=>{
+  const u=new URL(SUBMIT_URL);u.searchParams.set('key',key);
+  for(const [k,v] of Object.entries(params||{}))u.searchParams.set(k,v);
+  const r=await fetch(u);const o=await r.json();
+  if(!o.ok){const e=new Error(o.error||'fail');e.code=o.error;throw e}
+  return o;
+};
+const mid=t=>(MISSIONS.find(m=>m[1]===t||t.startsWith(m[2]))||[''])[0];
+const fmt=ms=>{const d=new Date(ms);if(isNaN(d))return String(ms);
+  const today=new Date().toDateString()===d.toDateString();
+  return d.toLocaleString('ko-KR',today?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})};
+const cls=sid=>sid.length===4?`${sid[0]}학년 ${+sid.slice(1,2)}반`:'';
+
+/* 들어가기 */
+const gate=$('gate'),gerr=$('gerr');
+const errText=c=>c==='nokey'?'Apps Script에 TEACHER_KEY가 아직 없어요. 설정 방법을 확인해 주세요.'
+  :c==='key'?'비밀번호가 맞지 않아요.':'불러오지 못했어요. 웹 앱을 새 버전으로 배포했는지 확인해 주세요.';
+$('gform').addEventListener('submit',async e=>{
+  e.preventDefault();key=$('pw').value.trim();if(!key)return;
+  $('gbtn').disabled=true;gerr.textContent='확인 중…';
+  try{await load();ss.set('mb3-tkey',key);gate.hidden=true;gerr.textContent=''}
+  catch(err){gerr.textContent=errText(err.code)}
+  $('gbtn').disabled=false;
+});
+$('out').addEventListener('click',()=>{ss.del('mb3-tkey');key='';rows=[];imgCache.clear();$('view').innerHTML='';gate.hidden=false;$('pw').value='';$('pw').focus()});
+
+/* 불러오기 */
+const load=async()=>{
+  const o=await api();
+  rows=o.rows.map(r=>({...r,m:mid(r.mission)})).sort((a,b)=>b.time-a.time);
+  $('upd').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})} 기준`;
+  buildClasses();render();
+};
+$('reload').addEventListener('click',async()=>{
+  const b=$('reload');b.disabled=true;b.textContent='불러오는 중…';
+  try{await load()}catch(err){if(err.code==='key'){$('out').click();gerr.textContent=errText('key')}else alert(errText(err.code))}
+  b.disabled=false;b.textContent='새로고침';
+});
+$('auto').addEventListener('change',e=>{clearInterval(timer);if(e.target.checked)timer=setInterval(()=>{if(!document.hidden&&key)load().catch(()=>{})},30000)});
+
+/* 거르기 */
+const buildClasses=()=>{
+  const sel=$('cls'),cur=sel.value;
+  const list=[...new Set(rows.map(r=>cls(r.sid)).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">모든 반</option>'+list.map(c=>`<option>${c}</option>`).join('');
+  if(list.includes(cur))sel.value=cur;
+};
+const filtered=()=>{
+  const q=$('q').value.trim().toLowerCase(),c=$('cls').value;
+  let r=rows.filter(x=>(!c||cls(x.sid)===c)&&(!q||[x.sid,x.name,x.how,x.learn].join(' ').toLowerCase().includes(q)));
+  if($('latest').checked){const seen=new Set();r=r.filter(x=>{const k=x.sid+'|'+x.m;if(seen.has(k))return false;seen.add(k);return true})}
+  return r;
+};
+['cls','q','latest'].forEach(id=>$(id).addEventListener('input',render));
+
+const mseg=$('mseg');
+mseg.innerHTML=[['all','전체'],...MISSIONS.map(m=>[m[0],m[2]])].map(([v,t])=>`<button type="button" data-m="${v}" aria-pressed="${v==='all'}">${t}</button>`).join('');
+mseg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mission=b.dataset.m;mseg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('vseg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;$('vseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+
+/* 그리기 */
+function render(){
+  const all=filtered();
+  const students=new Set(all.map(r=>r.sid));
+  const cnt=m=>new Set(all.filter(r=>r.m===m).map(r=>r.sid)).size;
+  $('stats').innerHTML=`<div class="stat"><b>${students.size}</b><span>제출한 학생</span></div>`+
+    MISSIONS.map(m=>`<div class="stat"><b>${cnt(m[0])}</b><span>${m[2]} 제출</span></div>`).join('');
+  const v=$('view');
+  if(view==='table'){v.innerHTML=table(all);return}
+  const list=mission==='all'?all:all.filter(r=>r.m===mission);
+  if(!list.length){v.innerHTML='<p class="empty">아직 제출이 없어요.</p>';return}
+  const multi=new Map();rows.forEach(r=>{const k=r.sid+'|'+r.m;multi.set(k,(multi.get(k)||0)+1)});
+  v.innerHTML='<div class="grid">'+list.map(r=>{
+    const n=multi.get(r.sid+'|'+r.m);
+    return `<article class="card">
+      <button class="shot" type="button" data-img="${esc(r.img)}" ${r.img?'':'disabled'}>${r.img?'캡처 불러오는 중…':'캡처 없음'}</button>
+      <div class="cb">
+        <div class="who"><span class="sid">${esc(r.sid)}</span><strong>${esc(r.name)}</strong>
+          <span class="mtag ${r.m}">${esc(r.mission)}</span>${n>1?`<span class="old">${n}번 제출</span>`:''}
+          <span class="time">${fmt(r.time)}</span></div>
+        <div><h4>어떻게 동작하나요?</h4><p>${link(r.how)||'<span class="no">-</span>'}</p></div>
+        <div><h4>배운 점, 어려웠던 점</h4><p>${link(r.learn)||'<span class="no">-</span>'}</p></div>
+      </div></article>`}).join('')+'</div>';
+  v.querySelectorAll('.shot[data-img]:not([disabled])').forEach(b=>io.observe(b));
+}
+function table(all){
+  const by=new Map();
+  all.forEach(r=>{if(!by.has(r.sid))by.set(r.sid,{sid:r.sid,name:r.name});const s=by.get(r.sid);if(!s[r.m]||s[r.m]<r.time)s[r.m]=r.time});
+  const list=[...by.values()].sort((a,b)=>a.sid.localeCompare(b.sid));
+  if(!list.length)return '<p class="empty">아직 제출이 없어요.</p>';
+  return `<div class="tbl-wrap"><table><thead><tr><th>학번</th><th>이름</th>${MISSIONS.map(m=>`<th class="c" style="text-align:center">${m[2]}</th>`).join('')}</tr></thead><tbody>`+
+    list.map(s=>`<tr><td>${esc(s.sid)}</td><td>${esc(s.name)}</td>${MISSIONS.map(m=>`<td class="c">${s[m[0]]?`<button class="yes" type="button" data-jump="${esc(s.sid)}|${m[0]}">${fmt(s[m[0]])}</button>`:'<span class="no">-</span>'}</td>`).join('')}</tr>`).join('')+
+    '</tbody></table></div>';
+}
+$('view').addEventListener('click',e=>{
+  const j=e.target.closest('[data-jump]');
+  if(j){const [sid,m]=j.dataset.jump.split('|');$('q').value=sid;mission=m;
+    mseg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));
+    $('vseg').querySelector('[data-v=card]').click();window.scrollTo({top:0});return}
+  const s=e.target.closest('.shot img');
+  if(s){const z=$('zoom');z.querySelector('img').src=s.src;z.hidden=false}
+});
+$('zoom').addEventListener('click',()=>$('zoom').hidden=true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('zoom').hidden=true});
+
+/* 캡처는 화면에 보일 때 하나씩(동시에 4개까지) 불러옴 */
+const queue=[];let busy=0;
+const getImg=id=>{
+  if(imgCache.has(id))return imgCache.get(id);
+  const p=new Promise((res,rej)=>{queue.push({id,res,rej});pump()});
+  imgCache.set(id,p);p.catch(()=>imgCache.delete(id));return p;
+};
+function pump(){
+  while(busy<4&&queue.length){const j=queue.shift();busy++;
+    api({img:j.id}).then(o=>j.res(o.data),j.rej).finally(()=>{busy--;pump()})}
+}
+const io=new IntersectionObserver(es=>es.forEach(en=>{
+  if(!en.isIntersecting)return;io.unobserve(en.target);const b=en.target;
+  getImg(b.dataset.img).then(src=>{b.innerHTML=`<img alt="코드 캡처" src="${src}">`})
+    .catch(()=>{b.textContent='캡처를 불러오지 못했어요'});
+}),{rootMargin:'300px'});
+
+if(key){gate.hidden=true;load().catch(err=>{gate.hidden=false;gerr.textContent=errText(err.code)})}
+else $('pw').focus();
+}
+</script>
+</body>
+</html>

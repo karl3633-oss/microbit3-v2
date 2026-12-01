@@ -49,6 +49,53 @@ function doPost(e) {
   }
 }
 
+/**
+ * 선생님 화면(teacher.html)에서 제출 목록과 캡처를 불러올 때 쓰입니다.
+ * 비밀번호는 코드에 적지 않고, Apps Script 왼쪽 톱니바퀴(프로젝트 설정)
+ * → 스크립트 속성 → 속성 'TEACHER_KEY', 값에 원하는 비밀번호를 넣어 둡니다.
+ */
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const key = PropertiesService.getScriptProperties().getProperty('TEACHER_KEY');
+  if (!key) return out({ ok: false, error: 'nokey' });
+  if (String(p.key || '') !== key) return out({ ok: false, error: 'key' });
+  try {
+    if (p.img) return out({ ok: true, data: imageData(p.img) });
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    if (!sh || sh.getLastRow() < 2) return out({ ok: true, rows: [] });
+    const range = sh.getRange(2, 1, sh.getLastRow() - 1, HEADER.length);
+    const vals = range.getValues();
+    const forms = range.getFormulas();
+    const rows = vals.map((r, i) => {
+      const id = (String(forms[i][4] || r[4] || '').match(/\/d\/([\w-]+)/) || [])[1] || '';
+      return {
+        row: i + 2,
+        time: r[0] instanceof Date ? r[0].getTime() : String(r[0]),
+        sid: String(r[1]).replace(/^'/, ''),
+        name: String(r[2]),
+        mission: String(r[3]),
+        img: id,
+        how: String(r[5]),
+        learn: String(r[6]),
+      };
+    });
+    return out({ ok: true, rows: rows });
+  } catch (err) {
+    return out({ ok: false, error: String(err) });
+  }
+}
+
+// 캡처 폴더 안의 사진만 돌려줍니다.
+function imageData(id) {
+  const f = DriveApp.getFileById(id);
+  const parents = f.getParents();
+  let inFolder = false;
+  while (parents.hasNext()) if (parents.next().getName() === FOLDER_NAME) inFolder = true;
+  if (!inFolder) throw new Error('not allowed');
+  const b = f.getBlob();
+  return 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes());
+}
+
 function getFolder() {
   const it = DriveApp.getFoldersByName(FOLDER_NAME);
   return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
