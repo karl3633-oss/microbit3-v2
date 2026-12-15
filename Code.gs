@@ -56,6 +56,7 @@ function doPost(e) {
  */
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.check) return out(checkMine(p.sid, p.name));
   const key = PropertiesService.getScriptProperties().getProperty('TEACHER_KEY');
   if (!key) return out({ ok: false, error: 'nokey' });
   if (String(p.key || '') !== key) return out({ ok: false, error: 'key' });
@@ -83,6 +84,30 @@ function doGet(e) {
   } catch (err) {
     return out({ ok: false, error: String(err) });
   }
+}
+
+// 학생이 자기 제출이 도착했는지 확인할 때 (비밀번호 없이).
+// 학번과 이름이 모두 같은 줄만 찾고, 미션 이름·제출 횟수·마지막 시각만 돌려줍니다.
+function checkMine(sidIn, nameIn) {
+  const sid = String(sidIn || '').replace(/\D/g, '');
+  const name = normName(nameIn);
+  if (sid.length !== 4 || !name) return { ok: false, error: 'bad' };
+  const sent = {};
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(r => {
+      if (String(r[1]).replace(/\D/g, '') !== sid || normName(r[2]) !== name) return;
+      const t = r[0] instanceof Date ? r[0].getTime() : 0;
+      const m = String(r[3]);
+      const s = sent[m] || (sent[m] = { n: 0, last: 0 });
+      s.n++;
+      if (t > s.last) s.last = t;
+    });
+  }
+  return { ok: true, sent: sent };
+}
+function normName(v) {
+  return String(v == null ? '' : v).replace(/^'/, '').trim().replace(/\s+/g, ' ');
 }
 
 // 캡처 폴더 안의 사진만 돌려줍니다.

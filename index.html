@@ -135,6 +135,17 @@ main{max-width:900px;margin:0 auto;padding:22px max(4vw,14px) 80px}
 .lockrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .lockrow input{font:400 28px/1 var(--disp);letter-spacing:.25em;text-align:center;width:180px;padding:10px;border-radius:10px;border:2px solid var(--gold);background:#111318;color:var(--led)}
 .lockrow .btn{background:var(--gold);color:var(--board);border-color:var(--gold)}
+.mine{position:fixed;z-index:20;top:62px;right:max(4vw,14px);width:min(360px,calc(100vw - 28px));background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:14px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:grid;gap:10px}
+.mine h2{margin:0;font-size:17px}
+.mine ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mine li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--fld);font-size:15px}
+.mine li b{font-weight:700}
+.mine .st{font-weight:700;white-space:nowrap;color:var(--mute)}
+.mine .st.ok{color:var(--ok)}
+.mine p{margin:0;font-size:13.5px;color:var(--mute)}
+.mine .row{display:flex;gap:8px;justify-content:flex-end}
+.mine .btn{min-height:36px;padding:6px 14px;font-size:14px}
+.submsg.warn{color:light-dark(#9C5A00,#F0B44C)}
 .lockmsg{color:#FF8A80!important;font-weight:700;min-height:1.5em}
 .shake{animation:sh .4s}
 @keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -183,10 +194,16 @@ main{max-width:900px;margin:0 auto;padding:22px max(4vw,14px) 80px}
 </head>
 <body>
 <header class="bar">
-  <div class="bar-in"><h1>3차시 · 센서로 반응하기 <span class="ver">v6</span></h1><span class="who" id="who"></span><button class="swap" id="swap" type="button">바꾸기</button><span class="pct" id="pct">0 / 0</span></div>
+  <div class="bar-in"><h1>3차시 · 센서로 반응하기 <span class="ver">v7</span></h1><span class="who" id="who"></span><button class="swap" id="mineBtn" type="button" aria-expanded="false" aria-controls="mine">내 제출</button><button class="swap" id="swap" type="button">바꾸기</button><span class="pct" id="pct">0 / 0</span></div>
   <div class="track"><div class="fill" id="fill"></div></div>
   <nav class="nav" id="nav"></nav>
 </header>
+<section class="mine" id="mine" hidden aria-labelledby="mineT">
+  <h2 id="mineT">선생님께 도착한 내 제출</h2>
+  <ul id="mineList"></ul>
+  <p id="mineNote">학번과 이름이 제출할 때와 같아야 찾을 수 있어요.</p>
+  <div class="row"><button class="btn" id="mineRe" type="button">다시 확인</button><button class="btn" id="mineX" type="button">닫기</button></div>
+</section>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateT">
   <form class="gcard" id="gform" novalidate>
@@ -430,8 +447,9 @@ main{max-width:900px;margin:0 auto;padding:22px max(4vw,14px) 80px}
 </section>
 
 <div class="foot">
-  <details class="log"><summary>버전 v6 · 바뀐 내용 보기</summary>
+  <details class="log"><summary>버전 v7 · 바뀐 내용 보기</summary>
     <ul>
+      <li><b>v7</b> (12/15) 위쪽 "내 제출" 버튼으로 선생님께 실제로 도착했는지 확인. 다른 컴퓨터에서 들어와도 제출한 미션은 자동으로 체크</li>
       <li><b>v6</b> (12/14) 마이크로비트 보드 느낌으로 디자인 변경 (기능은 그대로)</li>
       <li><b>v5</b> (12/1) 학번·이름 입력 화면 추가, 미션마다 캡처와 설명을 사이트에서 바로 제출(구글 시트로 전송)</li>
       <li><b>v4</b> (12/1) 버전 표시와 바뀐 내용 목록 추가</li>
@@ -440,7 +458,7 @@ main{max-width:900px;margin:0 auto;padding:22px max(4vw,14px) 80px}
       <li><b>v1</b> (12/1) 첫 버전</li>
     </ul>
   </details>
-  <p>체크한 내용은 이 컴퓨터에 학번별로 저장돼요. 제출한 캡처와 설명은 선생님께 전송돼요.</p>
+  <p>체크한 내용은 이 컴퓨터에 학번별로 저장돼요. 제출한 캡처와 설명은 선생님께 전송되고, 도착했는지는 위쪽 “내 제출”에서 확인할 수 있어요.</p>
   <button class="btn" id="reset" type="button">처음부터 다시 하기</button>
 </div>
 </main>
@@ -580,17 +598,63 @@ const send=async sb=>{
     const out=await res.json();
     if(!out.ok)throw new Error(out.error||'fail');
     st[m+'_sent']=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    if(server){const r=server[sb.dataset.title]||(server[sb.dataset.title]={n:0,last:0});r.n++;r.last=Date.now()}
     const auto=sb.closest('.step').querySelector('input.auto');auto.checked=true;
-    afterCheck(auto);showSent(sb);
+    afterCheck(auto);showSent(sb);renderMine();
   }catch(err){msg.className='submsg err';msg.textContent='제출이 안 됐어요. 인터넷을 확인하고 다시 눌러 보세요.'}
   btn.disabled=false;
 };
 const showSent=sb=>{
   const t=st[sb.dataset.m+'_sent'],msg=sb.querySelector('.submsg');
-  sb.classList.toggle('sent',!!t);
-  msg.className=t?'submsg ok':'submsg';msg.textContent=t?`${t}에 제출 완료! 고쳐서 다시 내도 돼요.`:'';
-  sb.querySelector('.go').textContent=t?'다시 제출하기':'제출하기';
+  const r=server&&server[sb.dataset.title];
+  sb.classList.toggle('sent',!!(t||r));
+  if(r){msg.className='submsg ok';msg.textContent=`선생님께 도착 ✓ ${when(r.last)}${r.n>1?` · ${r.n}번 제출`:''}. 고쳐서 다시 내도 돼요.`}
+  else if(t&&server){msg.className='submsg warn';msg.textContent=`이 컴퓨터엔 ${t} 제출 기록이 있는데 선생님 쪽에서 찾지 못했어요. 학번·이름을 확인하거나 다시 제출해 주세요.`}
+  else{msg.className=t?'submsg ok':'submsg';msg.textContent=t?`${t}에 제출 완료! 고쳐서 다시 내도 돼요.`:''}
+  sb.querySelector('.go').textContent=(t||r)?'다시 제출하기':'제출하기';
 };
+
+/* 내 제출 확인: 선생님 시트에 실제로 도착했는지 서버에 물어봄 */
+let server=null,mineState='';
+const when=ms=>{const d=new Date(ms);if(!ms||isNaN(d))return '';
+  const o=d.toDateString()===new Date().toDateString()?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'};
+  return d.toLocaleString('ko-KR',o)};
+const mine=document.getElementById('mine'),mineBtn=document.getElementById('mineBtn');
+const renderMine=()=>{
+  document.getElementById('mineList').innerHTML=subs.map(sb=>{
+    const r=server&&server[sb.dataset.title];
+    const txt=r?`✓ 도착 · ${when(r.last)}${r.n>1?` (${r.n}번)`:''}`:server?'아직 없음':mineState==='err'?'확인 못 함':'확인 중…';
+    return `<li><b>${esc(sb.dataset.title)}</b><span class="st${r?' ok':''}">${txt}</span></li>`}).join('');
+  document.getElementById('mineNote').textContent=mineState==='err'
+    ?'선생님 시트에 연결하지 못했어요. 인터넷을 확인하고 다시 확인을 눌러 보세요.'
+    :'학번과 이름이 제출할 때와 같아야 찾을 수 있어요.';
+};
+const checkMine=async()=>{
+  if(!SUBMIT_URL||!me)return;
+  const who=me.sid+'|'+me.name;mineState='';renderMine();
+  try{
+    const u=new URL(SUBMIT_URL);u.searchParams.set('check','1');u.searchParams.set('sid',me.sid);u.searchParams.set('name',me.name);
+    const o=await (await fetch(u)).json();
+    if(!o.ok)throw new Error(o.error||'fail');
+    if(!me||who!==me.sid+'|'+me.name)return; /* 그사이 학생이 바뀜 */
+    server=o.sent||{};
+    subs.forEach(sb=>{
+      if(!server[sb.dataset.title])return;
+      const auto=sb.closest('.step').querySelector('input.auto');
+      if(auto&&!auto.checked){auto.checked=true;st[auto.id]=true}
+    });
+    save();render();
+  }catch(e){if(me&&who===me.sid+'|'+me.name){mineState='err';server=null}}
+  subs.forEach(showSent);renderMine();
+};
+mineBtn.addEventListener('click',()=>{
+  const open=mine.hidden;mine.hidden=!open;mineBtn.setAttribute('aria-expanded',open);
+  mine.style.top=(document.querySelector('.bar').getBoundingClientRect().bottom+8)+'px';
+  if(open)checkMine();
+});
+document.getElementById('mineRe').addEventListener('click',checkMine);
+document.getElementById('mineX').addEventListener('click',()=>{mine.hidden=true;mineBtn.setAttribute('aria-expanded','false')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mine.hidden){mine.hidden=true;mineBtn.setAttribute('aria-expanded','false');mineBtn.focus()}});
 
 /* 학생 전환 */
 const hydrate=()=>{
@@ -600,6 +664,7 @@ const hydrate=()=>{
   subs.forEach(sb=>{sb.querySelectorAll('textarea').forEach(t=>t.value=st[`${sb.dataset.m}_${t.dataset.k}`]||'');showImg(sb);showSent(sb)});
   document.getElementById('who').textContent=`${me.sid} ${me.name}`;
   upd();applyLocks();render();
+  server=null;mine.hidden=true;mineBtn.setAttribute('aria-expanded','false');checkMine();
 };
 const gate=document.getElementById('gate'),gSid=document.getElementById('gSid'),gName=document.getElementById('gName'),gmsg=document.getElementById('gmsg'),cont=document.getElementById('cont');
 const openGate=()=>{
