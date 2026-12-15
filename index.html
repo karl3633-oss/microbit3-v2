@@ -449,7 +449,7 @@ main{max-width:900px;margin:0 auto;padding:22px max(4vw,14px) 80px}
 <div class="foot">
   <details class="log"><summary>버전 v7 · 바뀐 내용 보기</summary>
     <ul>
-      <li><b>v7</b> (12/15) 위쪽 "내 제출" 버튼으로 선생님께 실제로 도착했는지 확인. 다른 컴퓨터에서 들어와도 제출한 미션은 자동으로 체크</li>
+      <li><b>v7</b> (12/15) 미션 3쯤에서 쓰던 글이 사라지던 문제 수정(캡처 사진이 저장 공간을 다 차지해 글이 저장되지 않았음. 사진은 따로 저장하고, 제출한 사진과 다른 학생의 사진은 지워 공간 확보). 위쪽 "내 제출" 버튼으로 선생님께 실제로 도착했는지 확인</li>
       <li><b>v6</b> (12/14) 마이크로비트 보드 느낌으로 디자인 변경 (기능은 그대로)</li>
       <li><b>v5</b> (12/1) 학번·이름 입력 화면 추가, 미션마다 캡처와 설명을 사이트에서 바로 제출(구글 시트로 전송)</li>
       <li><b>v4</b> (12/1) 버전 표시와 바뀐 내용 목록 추가</li>
@@ -473,7 +473,32 @@ const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyIVJWxbTYD87c8N6Umv
 const KEY='mb3-sensor-v1';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let me=null, st={};
-const save=()=>{if(me)ls.set(KEY+':'+me.sid,JSON.stringify(st))};
+/* 캡처 사진은 글·체크와 따로 저장. 사진 때문에 저장 공간이 차도 글은 계속 저장되게. */
+let imgs={},warned=false;
+const imgKey=m=>`${KEY}:${me.sid}:img:${m}`;
+const lsKeys=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith(KEY+':'))}catch(e){return []}};
+const freeSpace=()=>{ /* 다른 학생의 캡처부터 지움 (이미 화면에서 안 쓰는 것) */
+  const ks=lsKeys().filter(k=>k.includes(':img:')&&!(me&&k.startsWith(`${KEY}:${me.sid}:`)));
+  ks.forEach(k=>ls.del(k));return ks.length>0;
+};
+const put=(k,v)=>ls.set(k,v)||(freeSpace()&&ls.set(k,v));
+const save=()=>{
+  if(!me)return;
+  if(put(KEY+':'+me.sid,JSON.stringify(st))){warned=false;return}
+  if(!warned){warned=true;setTimeout(()=>toast('이 컴퓨터 저장 공간이 부족해요. 쓴 내용을 먼저 제출해 주세요.'),0)}
+};
+/* 예전 방식(글과 사진을 한 덩어리로 저장)을 새 방식으로 옮김. 제출한 미션의 사진은 지움. */
+(()=>{
+  lsKeys().filter(k=>/^mb3-sensor-v1:\d{4}$/.test(k)).forEach(k=>{
+    let o;try{o=JSON.parse(ls.get(k)||'{}')}catch(e){return}
+    const moved={};let ch=false;
+    Object.keys(o).forEach(x=>{const m=x.match(/^(m\d)_img$/);if(!m)return;
+      if(!o[m[1]+'_sent'])moved[m[1]]=o[x];delete o[x];ch=true});
+    if(!ch)return;
+    ls.set(k,JSON.stringify(o));
+    Object.entries(moved).forEach(([m,v])=>ls.set(`${k}:img:${m}`,v));
+  });
+})();
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const ledSvg=(rows,on)=>{const g=rows.split(',');let r='<rect width="100" height="100" rx="12" fill="#1B1F2A"/>';
@@ -570,24 +595,25 @@ document.addEventListener('paste',e=>{
   e.preventDefault();takeImage(curSub,it.getAsFile());
 });
 const showImg=sb=>{
-  const src=st[sb.dataset.m+'_img'],img=sb.querySelector('.paste img'),ph=sb.querySelector('.ph');
+  const src=imgs[sb.dataset.m],img=sb.querySelector('.paste img'),ph=sb.querySelector('.ph');
   img.hidden=!src;ph.hidden=!!src;sb.querySelector('.paste').classList.toggle('has',!!src);if(src)img.src=src;
 };
 const takeImage=async(sb,file)=>{
   const msg=sb.querySelector('.submsg');msg.className='submsg';msg.textContent='사진 준비 중…';
   try{
     const bmp=await createImageBitmap(file);
-    const sc=Math.min(1,1600/bmp.width);const c=document.createElement('canvas');
+    const sc=Math.min(1,1400/bmp.width);const c=document.createElement('canvas');
     c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
     const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
-    st[sb.dataset.m+'_img']=c.toDataURL('image/jpeg',0.8);
-    if(!ls.set(KEY+':'+me.sid,JSON.stringify(st))){} /* 용량 초과여도 화면에는 보여 줌 */
-    showImg(sb);msg.textContent='캡처가 들어갔어요. 설명을 쓰고 제출하세요.';
+    const m=sb.dataset.m,data=c.toDataURL('image/jpeg',0.75);
+    imgs[m]=data;showImg(sb);
+    if(put(imgKey(m),data))msg.textContent='캡처가 들어갔어요. 설명을 쓰고 제출하세요.';
+    else{msg.className='submsg warn';msg.textContent='캡처가 이 컴퓨터에 저장되지 않았어요. 새로고침하기 전에 제출해 주세요.'}
   }catch(err){msg.className='submsg err';msg.textContent='사진을 읽지 못했어요. 다시 캡처해 보세요.'}
 };
 const send=async sb=>{
   const m=sb.dataset.m,msg=sb.querySelector('.submsg'),btn=sb.querySelector('.go');
-  const how=(st[m+'_how']||'').trim(),learn=(st[m+'_learn']||'').trim(),img=st[m+'_img'];
+  const how=(st[m+'_how']||'').trim(),learn=(st[m+'_learn']||'').trim(),img=imgs[m];
   msg.className='submsg err';
   if(!img){msg.textContent='먼저 코드 캡처를 붙여넣어 주세요.';return}
   if(how.length<5){msg.textContent='"어떻게 동작하나요?"를 조금 더 써 주세요.';return}
@@ -598,6 +624,7 @@ const send=async sb=>{
     const out=await res.json();
     if(!out.ok)throw new Error(out.error||'fail');
     st[m+'_sent']=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    ls.del(imgKey(m)); /* 선생님께 갔으니 이 컴퓨터에선 지워 공간 확보 (화면에는 남겨 둠) */
     if(server){const r=server[sb.dataset.title]||(server[sb.dataset.title]={n:0,last:0});r.n++;r.last=Date.now()}
     const auto=sb.closest('.step').querySelector('input.auto');auto.checked=true;
     afterCheck(auto);showSent(sb);renderMine();
@@ -644,7 +671,10 @@ const checkMine=async()=>{
       if(auto&&!auto.checked){auto.checked=true;st[auto.id]=true}
     });
     save();render();
-  }catch(e){if(me&&who===me.sid+'|'+me.name){mineState='err';server=null}}
+  }catch(e){
+    if(/^(no)?key$/.test(e.message)){mineBtn.hidden=true;mine.hidden=true;server=null;return} /* Apps Script가 아직 예전 버전 */
+    if(me&&who===me.sid+'|'+me.name){mineState='err';server=null}
+  }
   subs.forEach(showSent);renderMine();
 };
 mineBtn.addEventListener('click',()=>{
@@ -659,6 +689,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mine.hidden){mine.
 /* 학생 전환 */
 const hydrate=()=>{
   st={};try{st=JSON.parse(ls.get(KEY+':'+me.sid)||'{}')}catch(e){st={}}
+  imgs={};warned=false;subs.forEach(sb=>{const v=ls.get(imgKey(sb.dataset.m));if(v)imgs[sb.dataset.m]=v});
   boxes.forEach(b=>b.checked=!!st[b.id]);
   fields.forEach(id=>document.getElementById(id).value=st[id]??'');
   subs.forEach(sb=>{sb.querySelectorAll('textarea').forEach(t=>t.value=st[`${sb.dataset.m}_${t.dataset.k}`]||'');showImg(sb);showSent(sb)});
@@ -686,7 +717,7 @@ const rb=document.getElementById('reset');let armed=false,rt;
 rb.addEventListener('click',()=>{
   if(!armed){armed=true;rb.textContent='정말 지울까요? 한 번 더 누르세요';rt=setTimeout(()=>{armed=false;rb.textContent='처음부터 다시 하기'},3000);return}
   clearTimeout(rt);armed=false;rb.textContent='처음부터 다시 하기';
-  st={};save();hydrate();window.scrollTo({top:0});toast('처음부터 다시 시작해요');
+  st={};save();subs.forEach(sb=>ls.del(imgKey(sb.dataset.m)));hydrate();window.scrollTo({top:0});toast('처음부터 다시 시작해요');
 });
 
 openGate();
